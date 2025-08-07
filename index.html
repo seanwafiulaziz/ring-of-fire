@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ring of Fire – Mobile Ready</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    /* RESET & FONT */
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size:14px; }
+
+    /* Peta full layar */
+    #map { width:100vw; height:100vh; }
+
+    /* Panel responsif */
+    .info-panel {
+      position:fixed;
+      top:10px;
+      left:10px;
+      right:10px;
+      background:rgba(255,255,255,0.95);
+      border-radius:8px;
+      padding:8px 12px;
+      box-shadow:0 2px 6px rgba(0,0,0,0.25);
+      z-index:1000;
+      max-height:130px;
+      overflow-y:auto;
+    }
+    .info-panel h3 { font-size:16px; margin-bottom:4px; }
+    .info-panel p  { font-size:12px; margin-bottom:6px; }
+
+    /* Tombol besar untuk jari */
+    button {
+      padding:6px 12px;
+      font-size:14px;
+      border:none;
+      border-radius:4px;
+      background:#007bff;
+      color:#fff;
+      cursor:pointer;
+      touch-action:manipulation;
+    }
+
+    /* Legenda mini */
+    .legend { line-height:18px; margin-top:5px; }
+    .legend i {
+      display:inline-block;
+      width:12px; height:12px; margin-right:4px;
+      border-radius:50%; opacity:0.8;
+    }
+
+    /* Tablet / Desktop */
+    @media (min-width:600px){
+      .info-panel{
+        left:auto;
+        right:10px;
+        max-width:220px;
+        font-size:14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Panel info & mute -->
+  <div class="info-panel">
+    <h3>🔊 Ring of Fire</h3>
+    <p>Klik lingkaran untuk dengar penjelasan.</p>
+    <button onclick="toggleMute()">🔇 Mute / Unmute</button>
+    <div class="legend">
+      <i style="background:#ff0000;"></i> Gempa Kuat (>7.0)<br>
+      <i style="background:#ff7800;"></i> Sedang (6.0-7.0)<br>
+      <i style="background:#ffff00;"></i> Kecil (<6.0)
+    </div>
+  </div>
+
+  <!-- Peta -->
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    /* 1. Peta dasar Indonesia */
+    const map = L.map('map').setView([-2.5, 118], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    /* 2. Data (bisa diganti via Google Sheets nanti) */
+    const dataGempa = [
+      { lokasi:"Sunda Megathrust", titik:[-8.5,110.5], mag:7.4, warna:"#ff0000", desk:"Potensi tsunami tinggi" },
+      { lokasi:"Sulawesi Utara",   titik:[1.5,124.8],  mag:6.5, warna:"#ff7800", desk:"Gempa laut dangkal" },
+      { lokasi:"Palu Koro",        titik:[-0.9,119.8], mag:6.2, warna:"#ff7800", desk:"Sesar aktif" },
+      { lokasi:"Papua",            titik:[-4.5,139.5], mag:5.8, warna:"#ffff00", desk:"Gempa pegunungan" },
+      { lokasi:"Lombok",           titik:[-8.4,116.5], mag:5.5, warna:"#ffff00", desk:"Aftershock" }
+    ];
+
+    /* 3. Text-to-Speech */
+    let muted = false;
+    function speak(text){
+      if(!muted && window.speechSynthesis){
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'id-ID'; u.rate = 0.9;
+        speechSynthesis.speak(u);
+      }
+    }
+    function toggleMute(){
+      muted = !muted;
+      speechSynthesis.cancel();
+    }
+
+    /* 4. Gambar lingkaran + event klik */
+    dataGempa.forEach(g=>{
+      L.circle(g.titik, {
+        color:g.warna, fillColor:g.warna, fillOpacity:0.6, radius:g.mag*20000
+      })
+      .addTo(map)
+      .bindPopup(`<b>${g.lokasi}</b><br>M: ${g.mag}<br>${g.desk}`)
+      .on('click', () => speak(`${g.lokasi}. Magnitudo ${g.mag}. ${g.desk}`));
+    });
+
+    /* 5. Skala */
+    L.control.scale({imperial:false}).addTo(map);
+  </script>
+</body>
+</html>
